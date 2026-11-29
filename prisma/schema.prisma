@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                     String               @id @default(cuid())
+  githubId               Int                  @unique
+  githubUsername         String               @unique
+  name                   String?
+  email                  String?
+  avatarUrl              String?
+  autoPublishPublicRepos Boolean              @default(true)
+  aiEnrichmentEnabled    Boolean              @default(true)
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+
+  sessions               Session[]
+  installations          GitHubInstallation[]
+  projects               Project[]
+  apiKeys                ApiKey[]
+  outgoingWebhooks       OutgoingWebhook[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model GitHubInstallation {
+  id             String    @id @default(cuid())
+  installationId Int       @unique
+  accountLogin   String
+  accountType    String    @default("User")
+  userId         String
+  suspendedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Project {
+  id              String    @id @default(cuid())
+  userId          String
+  installationId  Int?
+  githubRepoId    BigInt
+  fullName        String
+  slug            String
+  name            String
+  description     String?
+  aiSummary       String?
+  readmeExcerpt   String?
+  readmeRaw       String?
+  homepageUrl     String?
+  repoUrl         String
+  coverImageUrl   String?
+  primaryLanguage String?
+  languages       Json      @default("{}")
+  topics          String[]  @default([])
+  detectedStack   String[]  @default([])
+  stars           Int       @default(0)
+  forks           Int       @default(0)
+  defaultBranch   String    @default("main")
+  licenseName     String?
+  isPrivate       Boolean   @default(false)
+  isPublished     Boolean   @default(true)
+  isFeatured      Boolean   @default(false)
+  displayOrder    Int       @default(0)
+  lockedFields    String[]  @default([])
+  repoCreatedAt   DateTime?
+  repoPushedAt    DateTime?
+  lastSyncedAt    DateTime  @default(now())
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, githubRepoId])
+  @@unique([userId, slug])
+  @@index([userId, isPrivate, isPublished])
+}
+
+model ApiKey {
+  id             String    @id @default(cuid())
+  userId         String
+  name           String
+  prefix         String
+  keyHash        String    @unique
+  allowedOrigins String[]  @default(["*"])
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model WebhookDelivery {
+  id             String    @id @default(cuid())
+  deliveryId     String    @unique
+  installationId Int?
+  event          String
+  action         String?
+  repoFullName   String?
+  status         String    @default("pending")
+  error          String?
+  createdAt      DateTime  @default(now())
+  processedAt    DateTime?
+
+  @@index([installationId, createdAt])
+}
+
+model OutgoingWebhook {
+  id              String    @id @default(cuid())
+  userId          String
+  name            String    @default("Portfolio Rebuild Hook")
+  url             String
+  secret          String?
+  events          String[]  @default(["project.published", "project.updated", "project.unpublished"])
+  isActive        Boolean   @default(true)
+  lastTriggeredAt DateTime?
+  lastStatus      Int?
+  lastError       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
