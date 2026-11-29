@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Code2, Copy } from "lucide-react";
 
 type SnippetKey =
@@ -11,7 +11,8 @@ type SnippetKey =
   | "svelte"
   | "html"
   | "python"
-  | "curl";
+  | "curl"
+  | "powershell";
 
 const FRAMEWORKS: Array<{ id: SnippetKey; label: string }> = [
   { id: "nextjs", label: "Next.js" },
@@ -22,26 +23,39 @@ const FRAMEWORKS: Array<{ id: SnippetKey; label: string }> = [
   { id: "html", label: "HTML / JS" },
   { id: "python", label: "Python" },
   { id: "curl", label: "cURL" },
+  { id: "powershell", label: "PowerShell" },
 ];
 
 interface IntegrationSnippetsProps {
   appUrl: string;
   apiKey?: string;
+  sampleSlug?: string;
 }
 
 export function IntegrationSnippets({
   appUrl,
   apiKey = "pk_live_YOUR_API_KEY",
+  sampleSlug = "your-repo-slug",
 }: IntegrationSnippetsProps) {
   const [activeTab, setActiveTab] = useState<SnippetKey>("nextjs");
   const [copied, setCopied] = useState(false);
+  const [origin, setOrigin] = useState(appUrl);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.origin) {
+      const id = requestAnimationFrame(() =>
+        setOrigin(window.location.origin)
+      );
+      return () => cancelAnimationFrame(id);
+    }
+  }, []);
 
   const snippets: Record<SnippetKey, string> = {
     nextjs: `// app/projects/page.tsx (Next.js App Router — Server Component)
 export const revalidate = 60;
 
 export default async function ProjectsPage() {
-  const res = await fetch("${appUrl}/api/v1/projects?sort=order", {
+  const res = await fetch("${origin}/api/v1/projects?sort=order", {
     headers: {
       Authorization: \`Bearer \${process.env.PORTFOLIOSYNC_API_KEY}\`,
     },
@@ -93,6 +107,7 @@ import { useEffect, useState } from "react";
 
 interface Project {
   id: string;
+  slug: string;
   name: string;
   aiSummary: string | null;
   description: string | null;
@@ -105,7 +120,7 @@ export function PortfolioProjects() {
   const [projects, setProjects] = useState<Project[]>([]);
 
   useEffect(() => {
-    fetch("${appUrl}/api/v1/projects?sort=order", {
+    fetch("${origin}/api/v1/projects?sort=order", {
       headers: { "x-api-key": "${apiKey}" },
     })
       .then((res) => res.json())
@@ -136,7 +151,7 @@ export function PortfolioProjects() {
 
     astro: `---
 // src/pages/projects.astro (Astro)
-const res = await fetch("${appUrl}/api/v1/projects?sort=order", {
+const res = await fetch("${origin}/api/v1/projects?sort=order", {
   headers: {
     Authorization: \`Bearer \${import.meta.env.PORTFOLIOSYNC_API_KEY}\`,
   },
@@ -168,7 +183,7 @@ import { onMounted, ref } from "vue";
 const projects = ref<any[]>([]);
 
 onMounted(async () => {
-  const res = await fetch("${appUrl}/api/v1/projects?sort=order", {
+  const res = await fetch("${origin}/api/v1/projects?sort=order", {
     headers: { "x-api-key": "${apiKey}" },
   });
   const data = await res.json();
@@ -196,13 +211,13 @@ onMounted(async () => {
   </section>
 </template>`,
 
-    svelte: `<!-- src/routes/projects/+page.server.ts + +page.svelte (SvelteKit) -->
+    svelte: `<!-- src/routes/projects/+page.svelte (SvelteKit) -->
 <script lang="ts">
   import { onMount } from "svelte";
   let projects: any[] = [];
 
   onMount(async () => {
-    const res = await fetch("${appUrl}/api/v1/projects?sort=order", {
+    const res = await fetch("${origin}/api/v1/projects?sort=order", {
       headers: { "x-api-key": "${apiKey}" },
     });
     const data = await res.json();
@@ -231,7 +246,7 @@ onMounted(async () => {
 <div id="projects-grid"></div>
 <script>
   async function loadPortfolioProjects() {
-    const res = await fetch("${appUrl}/api/v1/projects?sort=order", {
+    const res = await fetch("${origin}/api/v1/projects?sort=order", {
       headers: { "x-api-key": "${apiKey}" },
     });
     const { projects } = await res.json();
@@ -258,7 +273,7 @@ import os
 import requests
 
 resp = requests.get(
-    "${appUrl}/api/v1/projects",
+    "${origin}/api/v1/projects",
     params={"sort": "order"},
     headers={"Authorization": f"Bearer {os.environ['PORTFOLIOSYNC_API_KEY']}"},
     timeout=10,
@@ -267,15 +282,22 @@ resp.raise_for_status()
 projects = resp.json()["projects"]
 
 for p in projects:
-    print(p["name"], "-> live:", p.get("homepageUrl"), "| repo:", p["repoUrl"])`,
+    print(p["slug"], "-> live:", p.get("homepageUrl"), "| repo:", p["repoUrl"])`,
 
-    curl: `# Fetch all published public projects (includes homepageUrl from GitHub About)
-curl -s "${appUrl}/api/v1/projects?sort=order" \\
-  -H "Authorization: Bearer ${apiKey}" | jq '.projects[] | {name, homepageUrl, repoUrl, detectedStack}'
+    curl: `# Fetch all published public projects (single-line; use the PowerShell tab on Windows PowerShell)
+curl -s "${origin}/api/v1/projects?sort=order" -H "Authorization: Bearer ${apiKey}"
 
-# Fetch a single project by slug (includes full readmeRaw)
-curl -s "${appUrl}/api/v1/projects/your-repo-slug" \\
-  -H "x-api-key: ${apiKey}"`,
+# Format fields with jq (double-quoted filter works across Bash, CMD, and PowerShell)
+curl -s "${origin}/api/v1/projects?sort=order" -H "Authorization: Bearer ${apiKey}" | jq ".projects[] | {name, slug, homepageUrl, repoUrl, detectedStack}"
+
+# Fetch a single project by slug or repo name (includes full readmeRaw)
+curl -s "${origin}/api/v1/projects/${sampleSlug}" -H "x-api-key: ${apiKey}"`,
+
+    powershell: `# Windows PowerShell: Fetch all published public projects
+Invoke-RestMethod -Uri "${origin}/api/v1/projects?sort=order" -Headers @{ Authorization = "Bearer ${apiKey}" } | ConvertTo-Json -Depth 6
+
+# Windows PowerShell: Fetch a single project by slug or repo name
+Invoke-RestMethod -Uri "${origin}/api/v1/projects/${sampleSlug}" -Headers @{ "x-api-key" = "${apiKey}" } | ConvertTo-Json -Depth 6`,
   };
 
   async function handleCopy() {

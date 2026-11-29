@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { slugifyRepoName } from "@/lib/github/extractor";
 import {
   authenticatePublicApiRequest,
   buildCorsHeaders,
@@ -21,14 +22,20 @@ export async function GET(
   if (!auth.ok) return auth.response;
 
   const { userId, corsHeaders } = auth.ctx;
-  const { slug } = await context.params;
+  const { slug: rawParam } = await context.params;
+  const decoded = decodeURIComponent(rawParam).trim();
+  const normalizedSlug = slugifyRepoName(decoded);
 
   const project = await db.project.findFirst({
     where: {
       userId,
-      slug,
       isPrivate: false,
       isPublished: true,
+      OR: [
+        { slug: decoded },
+        { slug: normalizedSlug },
+        { name: { equals: decoded, mode: "insensitive" } },
+      ],
     },
     select: {
       id: true,
@@ -60,7 +67,10 @@ export async function GET(
 
   if (!project) {
     return NextResponse.json(
-      { error: "Project not found" },
+      {
+        error:
+          "Project not found, or it is currently private or hidden in your dashboard.",
+      },
       { status: 404, headers: corsHeaders }
     );
   }

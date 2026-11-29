@@ -185,6 +185,8 @@ export function DashboardClient({
   }, [projects, filter, search]);
 
   const publishedCount = projects.filter((p) => p.isPublished && !p.isPrivate).length;
+  const firstPublishedSlug =
+    projects.find((p) => p.isPublished && !p.isPrivate)?.slug ?? "your-repo-slug";
 
   function showToast(message: string) {
     setToast(message);
@@ -691,7 +693,8 @@ export function DashboardClient({
                             )}
                           </div>
                           <p className="text-xs text-zinc-500 font-mono mt-0.5">
-                            {project.fullName} · ★ {project.stars}
+                            {project.fullName} · ★ {project.stars} · slug:{" "}
+                            <span className="text-zinc-300">{project.slug}</span>
                           </p>
                         </div>
 
@@ -915,7 +918,11 @@ export function DashboardClient({
             </div>
 
             <div className="lg:col-span-7 space-y-4">
-              <IntegrationSnippets appUrl={appUrl} apiKey={snippetKey} />
+              <IntegrationSnippets
+                appUrl={appUrl}
+                apiKey={snippetKey}
+                sampleSlug={firstPublishedSlug}
+              />
 
               <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 text-xs text-zinc-400 space-y-3">
                 <div className="font-semibold text-zinc-200">

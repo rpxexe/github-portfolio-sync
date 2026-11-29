@@ -10,6 +10,11 @@ import {
 describe("extractor", () => {
   test("slugifyRepoName normalizes repo names", () => {
     expect(slugifyRepoName("My Awesome_Repo.v2")).toBe("my-awesome-repo-v2");
+    expect(slugifyRepoName("gate_pass")).toBe("gate-pass");
+    expect(slugifyRepoName("AI-workforce-OS")).toBe("ai-workforce-os");
+    expect(slugifyRepoName("Task-Management-Tool")).toBe(
+      "task-management-tool"
+    );
     expect(slugifyRepoName("---")).toBe("project");
   });
 
