@@ -7,6 +7,10 @@ import {
   isOriginAllowed,
 } from "../src/lib/api-keys";
 import {
+  hasDuplicateActiveKeyName,
+  normalizeApiKeyName,
+} from "../src/lib/api-key-validation";
+import {
   computeHmacSha256,
   verifyGitHubSignature,
 } from "../src/lib/github/signature";
@@ -48,5 +52,23 @@ describe("api keys & webhook signatures", () => {
     expect(verifyGitHubSignature(payload + " ", sig, secret)).toBe(false);
     expect(verifyGitHubSignature(payload, "sha256=deadbeef", secret)).toBe(false);
     expect(verifyGitHubSignature(payload, null, secret)).toBe(false);
+  });
+
+  test("hasDuplicateActiveKeyName blocks case-insensitive active duplicates but allows revoked names", () => {
+    expect(normalizeApiKeyName("  My   Portfolio   Site  ")).toBe(
+      "My Portfolio Site"
+    );
+
+    const existing = [
+      { name: "My Portfolio Site", revokedAt: null },
+      { name: "Old Key", revokedAt: "2026-11-01T00:00:00.000Z" },
+    ];
+
+    expect(hasDuplicateActiveKeyName(existing, "my portfolio site")).toBe(true);
+    expect(hasDuplicateActiveKeyName(existing, "  MY   Portfolio Site ")).toBe(
+      true
+    );
+    expect(hasDuplicateActiveKeyName(existing, "Old Key")).toBe(false);
+    expect(hasDuplicateActiveKeyName(existing, "Astro Blog")).toBe(false);
   });
 });
