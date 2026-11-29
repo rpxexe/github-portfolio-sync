@@ -6,7 +6,6 @@ import Link from "next/link";
 import {
   Activity,
   Check,
-  Code2,
   Copy,
   ExternalLink,
   Eye,
@@ -28,6 +27,9 @@ import {
   X,
 } from "lucide-react";
 import type { AuthUser } from "@/lib/auth";
+import { IntegrationSnippets } from "@/components/IntegrationSnippets";
+import { CopyPageMenu } from "@/components/CopyPageMenu";
+import { buildDashboardPageMarkdown } from "@/lib/docs-markdown";
 
 export interface DashboardProject {
   id: string;
@@ -156,7 +158,6 @@ export function DashboardClient({
   const [newKeyOrigins, setNewKeyOrigins] = useState("*");
   const [createdPlaintextKey, setCreatedPlaintextKey] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [snippetTab, setSnippetTab] = useState<"nextjs" | "react" | "curl">("nextjs");
 
   // Outgoing webhook state
   const [hookName, setHookName] = useState("Vercel Deploy Hook");
@@ -187,6 +188,59 @@ export function DashboardClient({
   }, [projects, filter, search]);
 
   const publishedCount = projects.filter((p) => p.isPublished && !p.isPrivate).length;
+
+  const dashboardPageMarkdown = useMemo(
+    () =>
+      buildDashboardPageMarkdown({
+        tab,
+        appUrl,
+        username: user.githubUsername,
+        publishedCount,
+        totalProjects: projects.length,
+        installationsCount: installations.length,
+        activeKeysCount: activeKeys.length,
+        projectSummaries: projects.map((p) => ({
+          name: p.name,
+          slug: p.slug,
+          repoUrl: p.repoUrl,
+          homepageUrl: p.homepageUrl,
+          detectedStack: p.detectedStack,
+          isPublished: p.isPublished && !p.isPrivate,
+        })),
+      }),
+    [
+      tab,
+      appUrl,
+      user.githubUsername,
+      publishedCount,
+      projects,
+      installations.length,
+      activeKeys.length,
+    ]
+  );
+
+  const pageMeta: Record<TabKey, { title: string; subtitle: string }> = {
+    projects: {
+      title: "Synced Projects",
+      subtitle:
+        "Manage which public GitHub repositories appear on your Portfolio JSON API.",
+    },
+    api: {
+      title: "API Keys & Integration Snippets",
+      subtitle:
+        "Generate scoped pk_live_ keys and copy integration snippets for your portfolio.",
+    },
+    webhooks: {
+      title: "Webhooks & Activity Logs",
+      subtitle:
+        "Configure outgoing portfolio rebuild hooks and inspect GitHub webhook deliveries.",
+    },
+    settings: {
+      title: "Workspace Settings",
+      subtitle:
+        "Control auto-publishing, AI enrichment, and connected GitHub App installations.",
+    },
+  };
 
   function showToast(message: string) {
     setToast(message);
@@ -421,53 +475,12 @@ export function DashboardClient({
   }
 
   const snippetKey = createdPlaintextKey ?? "pk_live_YOUR_API_KEY";
-  const snippets = {
-    nextjs: `// app/projects/page.tsx (Next.js Server Component)
-export const revalidate = 60;
-
-export default async function ProjectsPage() {
-  const res = await fetch("${appUrl}/api/v1/projects?sort=order", {
-    headers: {
-      Authorization: \`Bearer \${process.env.PORTFOLIOSYNC_API_KEY}\`,
-    },
-    next: { revalidate: 60 },
-  });
-  const { projects } = await res.json();
-
-  return (
-    <section className="grid gap-6 md:grid-cols-2">
-      {projects.map((project: any) => (
-        <article key={project.id} className="rounded-xl border p-5">
-          <h3>{project.name}</h3>
-          <p>{project.aiSummary ?? project.description}</p>
-          <div className="flex flex-wrap gap-2 mt-3">
-            {project.detectedStack.map((tech: string) => (
-              <span key={tech}>{tech}</span>
-            ))}
-          </div>
-          <a href={project.repoUrl}>Source</a>
-        </article>
-      ))}
-    </section>
-  );
-}`,
-    react: `// Fetch directly from React / Astro / Vite
-const response = await fetch("${appUrl}/api/v1/projects?featured=true", {
-  headers: {
-    "x-api-key": "${snippetKey}",
-  },
-});
-const { projects, meta } = await response.json();
-console.log(projects, meta.total);`,
-    curl: `curl -s "${appUrl}/api/v1/projects" \\
-  -H "Authorization: Bearer ${snippetKey}" | jq .`,
-  };
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       {/* Top Navbar */}
       <header className="border-b border-zinc-800 bg-zinc-950/90 backdrop-blur sticky top-0 z-20">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 lg:px-10 py-3.5">
           <div className="flex items-center gap-6">
             <Link href="/" className="flex items-center gap-2.5 font-semibold">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
@@ -550,7 +563,19 @@ console.log(projects, meta.total);`,
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-8 space-y-6">
+      <main className="mx-auto max-w-[1400px] px-6 lg:px-10 py-8 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-white">
+              {pageMeta[tab].title}
+            </h1>
+            <p className="mt-0.5 text-sm text-zinc-400">
+              {pageMeta[tab].subtitle}
+            </p>
+          </div>
+          <CopyPageMenu markdown={dashboardPageMarkdown} />
+        </div>
+
         {toast && (
           <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
             <span>{toast}</span>
@@ -711,7 +736,7 @@ console.log(projects, meta.total);`,
                 </p>
               </div>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {filteredProjects.map((project) => (
                   <div
                     key={project.id}
@@ -963,52 +988,13 @@ console.log(projects, meta.total);`,
             </div>
 
             <div className="lg:col-span-7 space-y-4">
-              <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden">
-                <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                    <Code2 className="h-4 w-4 text-emerald-400" />
-                    Fetch in Your Portfolio
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {(["nextjs", "react", "curl"] as const).map((lang) => (
-                      <button
-                        key={lang}
-                        onClick={() => setSnippetTab(lang)}
-                        className={`rounded px-2.5 py-1 text-xs font-medium uppercase cursor-pointer ${
-                          snippetTab === lang
-                            ? "bg-zinc-800 text-white"
-                            : "text-zinc-400 hover:text-zinc-200"
-                        }`}
-                      >
-                        {lang}
-                      </button>
-                    ))}
-                    <button
-                      onClick={() => copyText(snippets[snippetTab], "snippet")}
-                      className="ml-2 inline-flex items-center gap-1 rounded border border-zinc-700 px-2.5 py-1 text-xs text-zinc-300 hover:bg-zinc-800 cursor-pointer"
-                    >
-                      {copiedId === "snippet" ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-400" /> Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" /> Copy
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-                <pre className="overflow-x-auto p-4 text-xs leading-relaxed text-zinc-300 font-mono bg-zinc-950">
-                  <code>{snippets[snippetTab]}</code>
-                </pre>
-              </div>
+              <IntegrationSnippets appUrl={appUrl} apiKey={snippetKey} />
 
-              <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 text-xs text-zinc-400 space-y-2">
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 text-xs text-zinc-400 space-y-3">
                 <div className="font-semibold text-zinc-200">
-                  Available Query Parameters
+                  Endpoints &amp; Key Fields (including Live Demo URL)
                 </div>
-                <ul className="space-y-1 font-mono">
+                <ul className="space-y-1.5 font-mono">
                   <li>
                     <span className="text-emerald-400">GET /api/v1/projects</span>
                     ?featured=true&amp;tag=nextjs&amp;sort=order|updated|stars&amp;limit=20
@@ -1021,6 +1007,21 @@ console.log(projects, meta.total);`,
                     <code className="text-zinc-200">languages</code>
                   </li>
                 </ul>
+                <div className="border-t border-zinc-800 pt-3 grid gap-2 sm:grid-cols-2">
+                  <div>
+                    <code className="text-emerald-300">homepageUrl</code> — Live
+                    deployed link synced from GitHub&apos;s{" "}
+                    <strong className="text-zinc-200">About → Website</strong> field
+                    (render your <em>Live Demo</em> button when non-null).
+                  </div>
+                  <div>
+                    <code className="text-emerald-300">repoUrl</code>,{" "}
+                    <code className="text-emerald-300">aiSummary</code>,{" "}
+                    <code className="text-emerald-300">detectedStack</code>,{" "}
+                    <code className="text-emerald-300">coverImageUrl</code>,{" "}
+                    <code className="text-emerald-300">stars</code>.
+                  </div>
+                </div>
               </div>
             </div>
           </section>

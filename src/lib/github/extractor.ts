@@ -6,6 +6,15 @@ export function slugifyRepoName(name: string): string {
     .replace(/^-+|-+$/g, "") || "project";
 }
 
+export function normalizeHomepageUrl(raw?: string | null): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return `https://${trimmed.replace(/^\/+/, "")}`;
+}
+
 const BADGE_URL_PATTERNS = [
   "shields.io",
   "badgen.net",

@@ -8,22 +8,36 @@ import {
   Code2,
   GitBranch,
   KeyRound,
+  LogOut,
   ShieldCheck,
   Webhook,
 } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
+import { IntegrationSnippets } from "@/components/IntegrationSnippets";
+import { CopyPageMenu } from "@/components/CopyPageMenu";
+import { DocsSidebar } from "@/components/DocsSidebar";
+import { buildDocsMarkdown } from "@/lib/docs-markdown";
 
 async function DocsHeaderAction() {
   const user = await getCurrentUser();
   if (user) {
     return (
-      <Link
-        href="/dashboard"
-        className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
-      >
-        Open Dashboard
-        <ArrowRight className="h-4 w-4" />
-      </Link>
+      <div className="flex items-center gap-2.5">
+        <a
+          href="/api/auth/logout"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/80 px-3.5 py-2 text-sm font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
+        >
+          <LogOut className="h-4 w-4" />
+          Sign out
+        </a>
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
+        >
+          Open Dashboard
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
     );
   }
   return (
@@ -71,49 +85,14 @@ const LIST_RESPONSE_EXAMPLE = `{
   }
 }`;
 
-const NEXTJS_EXAMPLE = `// app/projects/page.tsx (Next.js App Router)
-export const revalidate = 60;
-
-export default async function ProjectsPage() {
-  const res = await fetch("https://your-saas-domain.com/api/v1/projects?sort=order", {
-    headers: {
-      Authorization: \`Bearer \${process.env.PORTFOLIOSYNC_API_KEY}\`,
-    },
-    next: { revalidate: 60 },
-  });
-
-  if (!res.ok) throw new Error("Failed to load projects");
-  const { projects } = await res.json();
-
-  return (
-    <div className="grid gap-6 md:grid-cols-2">
-      {projects.map((p: any) => (
-        <article key={p.id} className="rounded-xl border p-6">
-          {p.coverImageUrl && <img src={p.coverImageUrl} alt={p.name} />}
-          <h3>{p.name}</h3>
-          <p>{p.aiSummary ?? p.description}</p>
-          <div>{p.detectedStack.join(" · ")}</div>
-          <a href={p.repoUrl}>View on GitHub</a>
-        </article>
-      ))}
-    </div>
-  );
-}`;
-
-const CLIENT_FETCH_EXAMPLE = `// React / Astro / Vanilla JS
-const res = await fetch("https://your-saas-domain.com/api/v1/projects?featured=true", {
-  headers: {
-    "x-api-key": "pk_live_your_api_key_here",
-  },
-});
-
-const { projects, meta } = await res.json();`;
-
 export default function DocsPage() {
+  const appUrl =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://your-saas-domain.com";
+
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950 text-zinc-100">
       <header className="border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur sticky top-0 z-20">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 lg:px-10 py-4">
           <div className="flex items-center gap-6">
             <Link
               href="/"
@@ -131,12 +110,6 @@ export default function DocsPage() {
               </Link>
               <Link href="/docs" className="text-emerald-400 font-medium">
                 Docs
-              </Link>
-              <Link
-                href="/dashboard"
-                className="text-zinc-400 hover:text-white transition"
-              >
-                Dashboard
               </Link>
             </nav>
           </div>
@@ -156,16 +129,25 @@ export default function DocsPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12 space-y-14">
+      <div className="mx-auto w-full max-w-[1400px] flex-1 px-6 lg:px-10 py-10 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
+        <DocsSidebar />
+
+        <main className="min-w-0 space-y-14 pt-6 lg:pt-0">
         {/* Intro */}
         <div className="space-y-4 border-b border-zinc-800 pb-8">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Home
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Home
+            </Link>
+            <CopyPageMenu
+              markdown={buildDocsMarkdown(appUrl)}
+              markdownUrl="/docs.md"
+            />
+          </div>
           <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold uppercase tracking-wider">
             <BookOpen className="h-4 w-4" />
             Documentation
@@ -181,7 +163,7 @@ export default function DocsPage() {
         </div>
 
         {/* Section 1: Quick Start */}
-        <section id="quickstart" className="space-y-6">
+        <section id="quickstart" className="scroll-mt-24 space-y-6">
           <h2 className="text-xl font-semibold text-white flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-emerald-400" />
             1. How Setup Works (No Per-Repo Webhooks Needed)
@@ -253,7 +235,7 @@ export default function DocsPage() {
         </section>
 
         {/* Section 2: GitHub App Configuration (Operator / Self-Hosters) */}
-        <section id="github-app" className="space-y-4">
+        <section id="github-app" className="scroll-mt-24 space-y-4">
           <h2 className="text-xl font-semibold text-white flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-emerald-400" />
             2. GitHub App Settings (One-Time Operator Setup)
@@ -312,7 +294,7 @@ export default function DocsPage() {
         </section>
 
         {/* Section 3: Public JSON API */}
-        <section id="api" className="space-y-6">
+        <section id="api" className="scroll-mt-24 space-y-6">
           <h2 className="text-xl font-semibold text-white flex items-center gap-2">
             <KeyRound className="h-5 w-5 text-emerald-400" />
             3. Public Portfolio JSON API
@@ -386,56 +368,107 @@ export default function DocsPage() {
               <code>{LIST_RESPONSE_EXAMPLE}</code>
             </pre>
           </div>
+
+          <div id="fields" className="scroll-mt-24 overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900/50">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-800 text-xs uppercase text-zinc-400">
+                <tr>
+                  <th className="px-4 py-3">Field</th>
+                  <th className="px-4 py-3">Source &amp; Portfolio Usage</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-800/70 text-xs text-zinc-300">
+                <tr>
+                  <td className="px-4 py-2.5 font-mono text-emerald-300">
+                    homepageUrl
+                  </td>
+                  <td className="px-4 py-2.5 text-zinc-400">
+                    Synced from GitHub&apos;s{" "}
+                    <strong className="text-zinc-200">About → Website</strong> field
+                    (auto-normalized with <code className="text-zinc-200">https://</code>).
+                    Use this to render a <strong>Live Demo</strong> button when present.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2.5 font-mono text-emerald-300">
+                    repoUrl
+                  </td>
+                  <td className="px-4 py-2.5 text-zinc-400">
+                    GitHub repository URL for your <strong>Source Code</strong> button.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2.5 font-mono text-emerald-300">
+                    aiSummary / description
+                  </td>
+                  <td className="px-4 py-2.5 text-zinc-400">
+                    AI-generated (or README fallback) project summary; falls back cleanly
+                    with <code className="text-zinc-200">aiSummary ?? description</code>.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2.5 font-mono text-emerald-300">
+                    detectedStack / topics
+                  </td>
+                  <td className="px-4 py-2.5 text-zinc-400">
+                    Frameworks &amp; tools extracted from manifests (
+                    <code className="text-zinc-200">package.json</code>,{" "}
+                    <code className="text-zinc-200">pyproject.toml</code>,{" "}
+                    <code className="text-zinc-200">Cargo.toml</code>,{" "}
+                    <code className="text-zinc-200">go.mod</code>,{" "}
+                    <code className="text-zinc-200">Dockerfile</code>) plus GitHub
+                    topics.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2.5 font-mono text-emerald-300">
+                    coverImageUrl
+                  </td>
+                  <td className="px-4 py-2.5 text-zinc-400">
+                    First non-badge screenshot detected in <code className="text-zinc-200">README.md</code>{" "}
+                    (or custom override from the dashboard).
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         {/* Section 4: Code Snippets */}
-        <section id="examples" className="space-y-4">
+        <section id="examples" className="scroll-mt-24 space-y-4">
           <h2 className="text-xl font-semibold text-white flex items-center gap-2">
             <Code2 className="h-5 w-5 text-emerald-400" />
-            4. Portfolio Integration Examples
+            4. Portfolio Integration Examples (All Popular Stacks)
           </h2>
+          <p className="text-sm text-zinc-400">
+            Copy a starter snippet for your portfolio stack—each example fetches{" "}
+            <code className="text-zinc-200">/api/v1/projects</code> and renders a{" "}
+            <strong className="text-zinc-200">Live Demo</strong> button from{" "}
+            <code className="text-zinc-200">homepageUrl</code>.
+          </p>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 overflow-hidden">
-              <div className="border-b border-zinc-800 px-4 py-2.5 text-xs font-mono text-zinc-400">
-                Next.js Server Component (ISR)
-              </div>
-              <pre className="overflow-x-auto p-4 text-xs leading-relaxed text-zinc-300 font-mono">
-                <code>{NEXTJS_EXAMPLE}</code>
-              </pre>
+          <IntegrationSnippets appUrl={appUrl} />
+
+          <div id="outgoing-webhooks" className="scroll-mt-24 rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-2">
+            <div className="flex items-center gap-2 font-semibold text-white text-sm">
+              <Webhook className="h-4 w-4 text-emerald-400" />
+              Outgoing Rebuild Webhooks
             </div>
-
-            <div className="space-y-4">
-              <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 overflow-hidden">
-                <div className="border-b border-zinc-800 px-4 py-2.5 text-xs font-mono text-zinc-400">
-                  React / Astro / Client Fetch
-                </div>
-                <pre className="overflow-x-auto p-4 text-xs leading-relaxed text-zinc-300 font-mono">
-                  <code>{CLIENT_FETCH_EXAMPLE}</code>
-                </pre>
-              </div>
-
-              <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-2">
-                <div className="flex items-center gap-2 font-semibold text-white text-sm">
-                  <Webhook className="h-4 w-4 text-emerald-400" />
-                  Outgoing Rebuild Webhooks
-                </div>
-                <p className="text-xs leading-relaxed text-zinc-400">
-                  Add a Vercel/Netlify Deploy Hook or custom URL in{" "}
-                  <strong>Webhooks &amp; Logs</strong> to rebuild static portfolios
-                  automatically on{" "}
-                  <code className="text-zinc-200">project.published</code>,{" "}
-                  <code className="text-zinc-200">project.updated</code>, and{" "}
-                  <code className="text-zinc-200">project.unpublished</code>. Payloads
-                  are signed with{" "}
-                  <code className="text-zinc-200">X-PortfolioSync-Signature</code>{" "}
-                  (HMAC-SHA256) when a secret is provided.
-                </p>
-              </div>
-            </div>
+            <p className="text-xs leading-relaxed text-zinc-400">
+              Add a Vercel/Netlify Deploy Hook or custom URL in{" "}
+              <strong>Webhooks &amp; Logs</strong> to rebuild static portfolios
+              automatically on{" "}
+              <code className="text-zinc-200">project.published</code>,{" "}
+              <code className="text-zinc-200">project.updated</code>, and{" "}
+              <code className="text-zinc-200">project.unpublished</code>. Payloads
+              are signed with{" "}
+              <code className="text-zinc-200">X-PortfolioSync-Signature</code>{" "}
+              (HMAC-SHA256) when a secret is provided.
+            </p>
           </div>
         </section>
       </main>
+      </div>
 
       <footer className="border-t border-zinc-800/80 py-6 text-center text-xs text-zinc-500">
         PortfolioSync ·{" "}
