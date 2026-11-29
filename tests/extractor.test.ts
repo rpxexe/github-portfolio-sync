@@ -3,6 +3,7 @@ import {
   cleanReadmeExcerpt,
   detectStackFromManifests,
   extractCoverImageUrl,
+  normalizeHomepageUrl,
   slugifyRepoName,
 } from "../src/lib/github/extractor";
 
@@ -10,6 +11,16 @@ describe("extractor", () => {
   test("slugifyRepoName normalizes repo names", () => {
     expect(slugifyRepoName("My Awesome_Repo.v2")).toBe("my-awesome-repo-v2");
     expect(slugifyRepoName("---")).toBe("project");
+  });
+
+  test("normalizeHomepageUrl preserves protocol and adds https when missing", () => {
+    expect(normalizeHomepageUrl("https://myapp.vercel.app")).toBe(
+      "https://myapp.vercel.app"
+    );
+    expect(normalizeHomepageUrl("myapp.vercel.app")).toBe(
+      "https://myapp.vercel.app"
+    );
+    expect(normalizeHomepageUrl("   ")).toBeNull();
   });
 
   test("cleanReadmeExcerpt strips badges, html, and code blocks", () => {

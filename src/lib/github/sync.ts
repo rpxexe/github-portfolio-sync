@@ -10,6 +10,7 @@ import {
   cleanReadmeExcerpt,
   detectStackFromManifests,
   extractCoverImageUrl,
+  normalizeHomepageUrl,
   slugifyRepoName,
 } from "@/lib/github/extractor";
 import { enrichProjectWithAI } from "@/lib/github/ai-enricher";
@@ -298,7 +299,7 @@ export async function syncRepositoryToPortfolio(params: {
       homepageUrl:
         locked.has("homepageUrl") && existing
           ? existing.homepageUrl
-          : repo.homepage?.trim() || null,
+          : normalizeHomepageUrl(repo.homepage),
       repoUrl: repo.html_url,
       coverImageUrl:
         locked.has("coverImageUrl") && existing
@@ -333,7 +334,7 @@ export async function syncRepositoryToPortfolio(params: {
       aiSummary: nextAiSummary,
       readmeExcerpt: readmeExcerpt || null,
       readmeRaw,
-      homepageUrl: repo.homepage?.trim() || null,
+      homepageUrl: normalizeHomepageUrl(repo.homepage),
       repoUrl: repo.html_url,
       coverImageUrl: detectedCover,
       primaryLanguage: repo.language ?? topLanguages[0] ?? null,
