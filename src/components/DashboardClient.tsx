@@ -27,6 +27,10 @@ import {
 import type { AuthUser } from "@/lib/auth";
 import { BrandLogo } from "@/components/BrandLogo";
 import { IntegrationSnippets } from "@/components/IntegrationSnippets";
+import {
+  hasDuplicateActiveKeyName,
+  normalizeApiKeyName,
+} from "@/lib/api-key-validation";
 
 export interface DashboardProject {
   id: string;
@@ -151,8 +155,9 @@ export function DashboardClient({
   const [savingEdit, setSavingEdit] = useState(false);
 
   // API key creation state
-  const [newKeyName, setNewKeyName] = useState("My Portfolio Site");
+  const [newKeyName, setNewKeyName] = useState("");
   const [newKeyOrigins, setNewKeyOrigins] = useState("*");
+  const [keyFormError, setKeyFormError] = useState<string | null>(null);
   const [createdPlaintextKey, setCreatedPlaintextKey] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -330,6 +335,21 @@ export function DashboardClient({
 
   async function handleCreateApiKey(e: React.FormEvent) {
     e.preventDefault();
+    setKeyFormError(null);
+
+    const normalizedName = normalizeApiKeyName(newKeyName);
+    if (!normalizedName) {
+      setKeyFormError("Please enter a key name.");
+      return;
+    }
+
+    if (hasDuplicateActiveKeyName(apiKeys, normalizedName)) {
+      const msg = `An active API key named "${normalizedName}" already exists. Choose a different name.`;
+      setKeyFormError(msg);
+      showToast(msg);
+      return;
+    }
+
     const origins = newKeyOrigins
       .split(",")
       .map((s) => s.trim())
@@ -339,17 +359,20 @@ export function DashboardClient({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        name: newKeyName.trim() || "Portfolio Key",
+        name: normalizedName,
         allowedOrigins: origins.length > 0 ? origins : ["*"],
       }),
     });
     const data = await parseJsonSafe(res);
     if (!res.ok) {
-      showToast(data.error || "Failed to create API key");
+      const msg = data.error || "Failed to create API key";
+      setKeyFormError(msg);
+      showToast(msg);
       return;
     }
 
     setCreatedPlaintextKey(data.plaintext);
+    setNewKeyName("");
     setApiKeys((prev) => [
       {
         ...data.key,
@@ -830,10 +853,17 @@ export function DashboardClient({
                   </label>
                   <input
                     value={newKeyName}
-                    onChange={(e) => setNewKeyName(e.target.value)}
+                    onChange={(e) => {
+                      setNewKeyName(e.target.value);
+                      if (keyFormError) setKeyFormError(null);
+                    }}
+                    placeholder="e.g. Production Portfolio"
                     required
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
                   />
+                  {keyFormError && (
+                    <p className="mt-1.5 text-xs text-red-400">{keyFormError}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs text-zinc-400 mb-1">

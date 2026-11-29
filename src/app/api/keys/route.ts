@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { generateApiKey } from "@/lib/api-keys";
+import { normalizeApiKeyName } from "@/lib/api-key-validation";
 
 const createKeySchema = z.object({
   name: z.string().min(1).max(80).default("Portfolio API Key"),
@@ -45,11 +46,37 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
+  const keyName = normalizeApiKeyName(body.name);
+  if (!keyName) {
+    return NextResponse.json(
+      { error: "API key name cannot be empty." },
+      { status: 400 }
+    );
+  }
+
+  const existingDuplicate = await db.apiKey.findFirst({
+    where: {
+      userId: user.id,
+      revokedAt: null,
+      name: { equals: keyName, mode: "insensitive" },
+    },
+    select: { id: true },
+  });
+
+  if (existingDuplicate) {
+    return NextResponse.json(
+      {
+        error: `An active API key named "${keyName}" already exists. Please choose a unique name.`,
+      },
+      { status: 409 }
+    );
+  }
+
   const generated = generateApiKey();
   const created = await db.apiKey.create({
     data: {
       userId: user.id,
-      name: body.name.trim(),
+      name: keyName,
       prefix: generated.prefix,
       keyHash: generated.keyHash,
       allowedOrigins:
