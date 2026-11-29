@@ -2,7 +2,6 @@
 
 import { useState, useMemo } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import {
   Activity,
   Check,
@@ -11,7 +10,6 @@ import {
   Eye,
   EyeOff,
   FolderGit2,
-  GitBranch,
   KeyRound,
   Lock,
   LogOut,
@@ -27,9 +25,8 @@ import {
   X,
 } from "lucide-react";
 import type { AuthUser } from "@/lib/auth";
+import { BrandLogo } from "@/components/BrandLogo";
 import { IntegrationSnippets } from "@/components/IntegrationSnippets";
-import { CopyPageMenu } from "@/components/CopyPageMenu";
-import { buildDashboardPageMarkdown } from "@/lib/docs-markdown";
 
 export interface DashboardProject {
   id: string;
@@ -188,59 +185,6 @@ export function DashboardClient({
   }, [projects, filter, search]);
 
   const publishedCount = projects.filter((p) => p.isPublished && !p.isPrivate).length;
-
-  const dashboardPageMarkdown = useMemo(
-    () =>
-      buildDashboardPageMarkdown({
-        tab,
-        appUrl,
-        username: user.githubUsername,
-        publishedCount,
-        totalProjects: projects.length,
-        installationsCount: installations.length,
-        activeKeysCount: activeKeys.length,
-        projectSummaries: projects.map((p) => ({
-          name: p.name,
-          slug: p.slug,
-          repoUrl: p.repoUrl,
-          homepageUrl: p.homepageUrl,
-          detectedStack: p.detectedStack,
-          isPublished: p.isPublished && !p.isPrivate,
-        })),
-      }),
-    [
-      tab,
-      appUrl,
-      user.githubUsername,
-      publishedCount,
-      projects,
-      installations.length,
-      activeKeys.length,
-    ]
-  );
-
-  const pageMeta: Record<TabKey, { title: string; subtitle: string }> = {
-    projects: {
-      title: "Synced Projects",
-      subtitle:
-        "Manage which public GitHub repositories appear on your Portfolio JSON API.",
-    },
-    api: {
-      title: "API Keys & Integration Snippets",
-      subtitle:
-        "Generate scoped pk_live_ keys and copy integration snippets for your portfolio.",
-    },
-    webhooks: {
-      title: "Webhooks & Activity Logs",
-      subtitle:
-        "Configure outgoing portfolio rebuild hooks and inspect GitHub webhook deliveries.",
-    },
-    settings: {
-      title: "Workspace Settings",
-      subtitle:
-        "Control auto-publishing, AI enrichment, and connected GitHub App installations.",
-    },
-  };
 
   function showToast(message: string) {
     setToast(message);
@@ -482,12 +426,7 @@ export function DashboardClient({
       <header className="border-b border-zinc-800 bg-zinc-950/90 backdrop-blur sticky top-0 z-20">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 lg:px-10 py-3.5">
           <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2.5 font-semibold">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-                <GitBranch className="h-4 w-4" />
-              </span>
-              <span>PortfolioSync</span>
-            </Link>
+            <BrandLogo />
 
             <nav className="hidden md:flex items-center gap-1">
               {(
@@ -564,18 +503,6 @@ export function DashboardClient({
       </header>
 
       <main className="mx-auto max-w-[1400px] px-6 lg:px-10 py-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-white">
-              {pageMeta[tab].title}
-            </h1>
-            <p className="mt-0.5 text-sm text-zinc-400">
-              {pageMeta[tab].subtitle}
-            </p>
-          </div>
-          <CopyPageMenu markdown={dashboardPageMarkdown} />
-        </div>
-
         {toast && (
           <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
             <span>{toast}</span>

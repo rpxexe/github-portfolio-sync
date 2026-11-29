@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Eye,
   FileCode2,
-  GitBranch,
   Globe,
   Lock,
   LogOut,
@@ -16,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
+import { BrandLogo } from "@/components/BrandLogo";
 import { LiveSyncShowcase } from "@/components/LiveSyncShowcase";
 import { ScrollReveal } from "@/components/ScrollReveal";
 
@@ -168,15 +168,7 @@ export default function HomePage(props: PageProps<"/">) {
       <header className="border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur sticky top-0 z-30">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 lg:px-10 py-4">
           <div className="flex items-center gap-8">
-            <Link
-              href="/"
-              className="flex items-center gap-2.5 font-semibold tracking-tight text-white"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-                <GitBranch className="h-4 w-4" />
-              </span>
-              <span>PortfolioSync</span>
-            </Link>
+            <BrandLogo />
 
             <nav className="hidden md:flex items-center gap-6 text-sm">
               <a href="#features" className="text-zinc-400 hover:text-white transition">
