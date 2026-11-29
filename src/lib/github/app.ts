@@ -85,6 +85,26 @@ export async function fetchRepoFileText(
   }
 }
 
+export async function fetchRepoRootFileSet(
+  octokit: InstallationOctokit,
+  owner: string,
+  repo: string,
+  ref?: string
+): Promise<Set<string> | null> {
+  try {
+    const res = await octokit.rest.repos.getContent({
+      owner,
+      repo,
+      path: "",
+      ...(ref ? { ref } : {}),
+    });
+    if (!Array.isArray(res.data)) return null;
+    return new Set(res.data.map((entry) => entry.name));
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchRepoReadmeRaw(
   octokit: InstallationOctokit,
   owner: string,
